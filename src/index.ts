@@ -396,6 +396,8 @@ function createStudioInterface(stubId: string) {
 }
 
 interface StudioOptions {
+        enforceId?: string;
+        disableHomepage?: boolean;
 	basicAuth?: {
 		username: string;
 		password: string;
@@ -433,9 +435,12 @@ export async function studio(request: Request, doNamespace: DurableObjectNamespa
 	if (request.method === 'GET') {
 		// This is where we render the interface
 		const url = new URL(request.url);
-		const stubId = url.searchParams.get('id');
+		const stubId = options?.enforceId ?? url.searchParams.get('id');
 
 		if (!stubId) {
+                        if (options?.disableHomepage) {
+                            return new Response('Not found', { status: 404 });
+                        }
 			return new Response(createHomepageInterface(), { headers: { 'Content-Type': 'text/html' } });
 		}
 
@@ -444,7 +449,8 @@ export async function studio(request: Request, doNamespace: DurableObjectNamespa
 		const body = (await request.json()) as StudioRequest;
 
 		if (body.type === 'query' || body.type === 'transaction') {
-			const stubId = doNamespace.idFromName(body.id);
+                        const id = options?.enforceId ?? body.id;
+			const stubId = doNamespace.idFromName(id);
 			const stub = doNamespace.get(stubId);
 
 			try {
